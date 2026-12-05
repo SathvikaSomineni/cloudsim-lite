@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudsim-api
+  labels:
+    app: cloudsim-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cloudsim-api
+  template:
+    metadata:
+      labels:
+        app: cloudsim-api
+    spec:
+      containers:
+        - name: api
+          image: cloudsim-lite:latest
+          imagePullPolicy: IfNotPresent   # use Never with minikube image load; change for a registry
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - configMapRef:
+                name: cloudsim-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

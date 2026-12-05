@@ -1,0 +1,22 @@
+# Runs the API together with DynamoDB Local (no AWS account needed).
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+    ports:
+      - "8000:8000"
+
+  api:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      REPOSITORY: dynamodb
+      DYNAMODB_TABLE: cloudsim-jobs
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      AWS_REGION: us-east-1
+      # Dummy credentials: DynamoDB Local accepts any value.
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+    depends_on:
+      - dynamodb

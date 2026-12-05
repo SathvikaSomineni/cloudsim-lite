@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudSim Lite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1f2933; }
+    h1 { margin-bottom: .25rem; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; margin: 1.25rem 0; }
+    label { display: flex; flex-direction: column; font-size: .85rem; gap: .25rem; }
+    input { padding: .4rem; border: 1px solid #b8c2cc; border-radius: 6px; }
+    button { padding: .6rem 1rem; border: 0; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; font-size: .9rem; }
+    th, td { border-bottom: 1px solid #e4e7eb; padding: .4rem .5rem; text-align: left; }
+    .status { font-weight: 600; }
+    .COMPLETED { color: #15803d; } .FAILED { color: #b91c1c; } .RUNNING, .PENDING { color: #b45309; }
+    #error { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h1>CloudSim Lite</h1>
+  <p>Simulate how an autoscaling cloud service reacts to a changing request load.</p>
+
+  <form id="job-form">
+    <label>Duration (minutes)<input name="duration_minutes" type="number" value="60"></label>
+    <label>Base load (req/s)<input name="base_load" type="number" value="100"></label>
+    <label>Peak load (req/s)<input name="peak_load" type="number" value="450"></label>
+    <label>Min instances<input name="min_instances" type="number" value="1"></label>
+    <label>Max instances<input name="max_instances" type="number" value="10"></label>
+    <label>Capacity per instance (req/s)<input name="capacity_per_instance" type="number" value="100"></label>
+    <button type="submit">Run simulation</button>
+  </form>
+  <p id="error"></p>
+
+  <h2>Jobs</h2>
+  <table>
+    <thead><tr><th>Job</th><th>Status</th><th>Peak instances</th><th>Avg utilization</th><th>Cost (USD)</th><th>Dropped</th></tr></thead>
+    <tbody id="jobs"></tbody>
+  </table>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script>
+    function render(jobs) {
+      var rows = jobs.map(function (j) {
+        var s = (j.result && j.result.summary) || {};
+        return '<tr><td>' + j.id.slice(0, 8) + '</td>' +
+          '<td class="status ' + j.status + '">' + j.status + '</td>' +
+          '<td>' + (s.peak_instances ?? '-') + '</td>' +
+          '<td>' + (s.average_utilization != null ? Math.round(s.average_utilization * 100) + '%' : '-') + '</td>' +
+          '<td>' + (s.total_cost_usd ?? '-') + '</td>' +
+          '<td>' + (s.dropped_request_ratio != null ? (s.dropped_request_ratio * 100).toFixed(1) + '%' : '-') + '</td></tr>';
+      });
+      $('#jobs').html(rows.join(''));
+    }
+    function refresh() { $.getJSON('/api/jobs', function (d) { render(d.jobs); }); }
+
+    $('#job-form').on('submit', function (e) {
+      e.preventDefault();
+      var body = {};
+      $(this).serializeArray().forEach(function (f) { body[f.name] = Number(f.value); });
+      $('#error').text('');
+      $.ajax({ url: '/api/jobs', method: 'POST', contentType: 'application/json',
+               data: JSON.stringify(body), success: refresh,
+               error: function (xhr) { $('#error').text((xhr.responseJSON || {}).error || 'Request failed'); } });
+    });
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

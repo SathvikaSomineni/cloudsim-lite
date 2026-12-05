@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudsim-config
+data:
+  REPOSITORY: "dynamodb"
+  DYNAMODB_TABLE: "cloudsim-jobs"
+  AWS_REGION: "us-east-1"
+  # Local/minikube: points at the dynamodb-local Service in dynamodb-local.yaml.
+  # On AWS, delete this line and give the pods an IAM role (see README).
+  DYNAMODB_ENDPOINT: "http://dynamodb-local:8000"
+  # Dummy credentials for DynamoDB Local only. Remove on AWS.
+  AWS_ACCESS_KEY_ID: "local"
+  AWS_SECRET_ACCESS_KEY: "local"
